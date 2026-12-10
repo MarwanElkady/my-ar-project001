@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html><head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>body{font:14px monospace;padding:10px;background:#fff;color:#000}p{margin:4px 0}.ok{color:green}.bad{color:red}video{width:100%;max-width:320px;background:#000}</style>
+</head><body>
+<h3>WebAR diagnostics</h3><div id="log"></div><video id="v" playsinline muted autoplay></video>
+<script>
+const L=document.getElementById('log');
+function log(t,c){const p=document.createElement('p');p.className=c||'';p.textContent=t;L.appendChild(p);}
+window.onerror=(m,s,l)=>log('JS ERROR: '+m+' @'+(s||'').split('/').pop()+':'+l,'bad');
+log('Browser: '+navigator.userAgent);
+log('Secure context (HTTPS): '+window.isSecureContext, window.isSecureContext?'ok':'bad');
+log('mediaDevices available: '+!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia), navigator.mediaDevices?'ok':'bad');
+if(navigator.mediaDevices){
+ navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}}).then(s=>{
+  log('Camera: OK','ok');const v=document.getElementById('v');v.srcObject=s;
+  v.onloadedmetadata=()=>log('Video size: '+v.videoWidth+'x'+v.videoHeight,'ok');
+  v.play().then(()=>log('Video playing','ok')).catch(e=>log('play() failed: '+e,'bad'));
+ }).catch(e=>log('Camera FAILED: '+e.name+' - '+e.message,'bad'));
+}
+['https://aframe.io/releases/1.3.0/aframe.min.js','https://cdn.jsdelivr.net/gh/AR-js-org/AR.js@3.4.5/aframe/build/aframe-ar.js','https://raw.githack.com/AR-js-org/AR.js/master/aframe/build/aframe-ar.js'].forEach(u=>
+ fetch(u).then(r=>log('Script '+u.split('/')[2]+': HTTP '+r.status,r.ok?'ok':'bad')).catch(e=>log('Script '+u.split('/')[2]+' BLOCKED: '+e,'bad')));
+</script></body></html>
