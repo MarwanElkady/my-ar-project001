@@ -8,7 +8,7 @@
 </head>
 <body style="margin: 0px; overflow: hidden;">
 <div id="log"></div>
-<a-scene embedded arjs="sourceType: webcam; debugUIEnabled: false;" vr-mode-ui="enabled: false">
+<a-scene id="sc" embedded vr-mode-ui="enabled: false">
   <a-marker preset="hiro" smooth="true" smoothCount="10" smoothTolerance="0.01" smoothThreshold="5">
     <a-box position="0 0.5 0" material="color: red;"></a-box>
   </a-marker>
@@ -19,16 +19,21 @@ const L=document.getElementById('log');
 function log(t,c){const p=document.createElement('div');p.className=c||'';p.textContent=t;L.appendChild(p);}
 window.onerror=(m,s,l)=>log('JS ERROR: '+m+' @'+(s||'').split('/').pop()+':'+l,'bad');
 window.addEventListener('unhandledrejection',e=>log('PROMISE ERROR: '+e.reason,'bad'));
-log('aframe loaded: '+(typeof AFRAME!=='undefined'?AFRAME.version:'NO'), typeof AFRAME!=='undefined'?'ok':'bad');
-log('arjs component: '+(typeof AFRAME!=='undefined'&&!!AFRAME.components.arjs),'ok');
-const sc=document.querySelector('a-scene');
-sc.addEventListener('loaded',()=>log('scene loaded','ok'));
-sc.addEventListener('camera-init',()=>log('camera-init OK','ok'));
-sc.addEventListener('camera-error',e=>log('camera-error: '+JSON.stringify(e.detail),'bad'));
+const q=new URLSearchParams(location.search);
+let a='sourceType: webcam; debugUIEnabled: false;';
+if(q.get('w'))a+=' sourceWidth: '+q.get('w')+'; sourceHeight: '+q.get('h')+'; displayWidth: '+q.get('w')+'; displayHeight: '+q.get('h')+';';
+if(q.get('d'))a+=' detectionMode: mono; maxDetectionRate: 30; canvasWidth: 480; canvasHeight: 640;';
+log('arjs params: '+a);
+log('aframe '+(typeof AFRAME!=='undefined'?AFRAME.version:'NO')+' | arjs system: '+(typeof AFRAME!=='undefined'&&!!AFRAME.systems.arjs),'ok');
+['camera-init','camera-error','markerFound','markerLost'].forEach(n=>window.addEventListener(n,e=>log('EVENT '+n+' '+(e.detail?JSON.stringify(e.detail):''),n==='camera-error'?'bad':'ok')));
+const sc=document.getElementById('sc');
+sc.addEventListener('camera-init',()=>log('scene camera-init','ok'));
+sc.addEventListener('camera-error',e=>log('scene camera-error '+JSON.stringify(e.detail),'bad'));
 document.querySelector('a-marker').addEventListener('markerFound',()=>log('MARKER FOUND','ok'));
 document.querySelector('a-marker').addEventListener('markerLost',()=>log('marker lost'));
-setTimeout(()=>{const v=document.querySelector('video');log(v?('video '+v.videoWidth+'x'+v.videoHeight+' paused='+v.paused+' css='+v.style.width+'x'+v.style.height):'NO video element','ok');
- const c=document.querySelector('canvas');log(c?('canvas '+c.width+'x'+c.height):'NO canvas');log('scene css '+sc.clientWidth+'x'+sc.clientHeight);},5000);
+sc.setAttribute('arjs',a);
+const st=document.createElement('div');st.className='ok';L.appendChild(st);
+setInterval(()=>{const v=document.querySelector('video');st.textContent='LIVE: '+(v?('video '+v.videoWidth+'x'+v.videoHeight+' paused='+v.paused+' ready='+v.readyState+' src='+!!v.srcObject):'NO video el')+' | '+Math.round(performance.now()/1000)+'s';},500);
 </script>
 </body>
 </html>
